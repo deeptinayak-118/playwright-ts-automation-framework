@@ -1,34 +1,30 @@
 import { defineConfig, devices } from '@playwright/test';
-import * as dotenv from 'dotenv';
+import dotenv from 'dotenv';
 import path from 'path';
 
-dotenv.config({ path: path.resolve(__dirname, '.env') });
+dotenv.config({ path: path.resolve(__dirname, '.env'), quiet: true });
 
 export default defineConfig({
-  testDir: './tests',
-  timeout: 60 * 1000,
-  expect: { timeout: 10 * 1000 },
+  timeout: 60_000,
+  expect: { timeout: 10_000 },
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 2 : undefined,
-  reporter: [
-    ['html', { open: 'never', outputFolder: 'playwright-report' }],
-    ['list'],
-  ],
+  reporter: [['html', { open: 'never' }], ['list'], ['./reporters/SummaryReporter.ts']],
   use: {
     baseURL: process.env.BASE_URL || 'https://automationexercise.com',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: 'retain-on-failure',
-    actionTimeout: 15 * 1000,
-    navigationTimeout: 30 * 1000,
-    ignoreHTTPSErrors: true,
+    actionTimeout: 15_000,
+    navigationTimeout: 30_000,
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] } },
+    { name: 'unit', testDir: './tests/unit' },
+    { name: 'api', testDir: './tests/api' },
+    { name: 'chromium', testDir: './tests/ui', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox', testDir: './tests/ui', use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit', testDir: './tests/ui', use: { ...devices['Desktop Safari'] } },
   ],
-  outputDir: 'test-results/',
 });

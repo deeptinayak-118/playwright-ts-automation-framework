@@ -1,44 +1,35 @@
-﻿import { Page, Locator } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 export class ProductDetailPage extends BasePage {
   readonly path = '/product_details/1';
 
-  readonly productName: Locator;
-  readonly productPrice: Locator;
-  readonly productAvailability: Locator;
-  readonly productCondition: Locator;
-  readonly productBrand: Locator;
-  readonly productCategory: Locator;
+  readonly name: Locator;
+  readonly price: Locator;
+  readonly availability: Locator;
+  readonly condition: Locator;
+  readonly brand: Locator;
   readonly quantityInput: Locator;
   readonly addToCartButton: Locator;
 
   constructor(page: Page) {
     super(page);
-    this.productName = page.locator('.product-information h2');
-    this.productPrice = page.locator('.product-information span span');
-    this.productAvailability = page.locator('.product-information p').filter({ hasText: 'Availability' });
-    this.productCondition = page.locator('.product-information p').filter({ hasText: 'Condition' });
-    this.productBrand = page.locator('.product-information p').filter({ hasText: 'Brand' });
-    this.productCategory = page.locator('.product-information p').filter({ hasText: 'Category' });
+    const info = page.locator('.product-information');
+    this.name = info.locator('h2');
+    this.price = info.locator('span span');
+    this.availability = info.locator('p').filter({ hasText: 'Availability' });
+    this.condition = info.locator('p').filter({ hasText: 'Condition' });
+    this.brand = info.locator('p').filter({ hasText: 'Brand' });
     this.quantityInput = page.locator('#quantity');
-    this.addToCartButton = page.getByRole('button', { name: /add to cart/i });
+    this.addToCartButton = page.getByRole('button', { name: 'Add to cart' });
   }
 
-  async getProductName(): Promise<string> {
-    return (await this.productName.textContent()) ?? '';
+  async addToCart(quantity = 1): Promise<void> {
+    await this.quantityInput.fill(String(quantity));
+    await this.addToCartButton.click();
   }
 
-  async getProductPrice(): Promise<string> {
-    return (await this.productPrice.textContent()) ?? '';
-  }
-
-  async setQuantity(qty: number): Promise<void> {
-    await this.quantityInput.clear();
-    await this.quantityInput.fill(qty.toString());
-  }
-
-  async addToCart(): Promise<void> {
-    await this.safeClick(this.addToCartButton);
+  async openCartFromDialog(): Promise<void> {
+    await this.page.getByRole('link', { name: 'View Cart' }).click();
   }
 }

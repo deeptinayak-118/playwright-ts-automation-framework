@@ -1,43 +1,39 @@
-﻿import { test, expect } from '@playwright/test';
-import { ProductsPage } from '../../../pages/ProductsPage';
-import { ProductDetailPage } from '../../../pages/ProductDetailPage';
+import { test, expect } from '@fixtures/test';
 
-test.describe('Products Page @smoke', () => {
-
-  test('should display all products', async ({ page }) => {
-    const productsPage = new ProductsPage(page);
+test.describe('Products', () => {
+  test('lists all products @smoke', async ({ productsPage }) => {
     await productsPage.goto();
-    await productsPage.assertVisible(productsPage.allProductsTitle);
-    const count = await productsPage.getProductCount();
-    expect(count).toBeGreaterThan(0);
+    await expect(productsPage.allProductsTitle).toBeVisible();
+    await expect(productsPage.productCards).not.toHaveCount(0);
   });
 
-  test('should search for a product', async ({ page }) => {
-    const productsPage = new ProductsPage(page);
+  for (const term of ['Top', 'Dress', 'Jeans']) {
+    test(`search for "${term}" returns results`, async ({ page, productsPage }) => {
+      await productsPage.goto();
+      await productsPage.searchProduct(term);
+      await expect(page).toHaveURL(new RegExp(`search=${term}`));
+      await expect(productsPage.searchedProductsTitle).toBeVisible();
+      await expect(productsPage.productCards).not.toHaveCount(0);
+    });
+  }
+
+  test('opens the product that was clicked', async ({ productsPage, productDetailPage }) => {
     await productsPage.goto();
-    await productsPage.searchProduct('Top');
-    const count = await productsPage.getProductCount();
-    expect(count).toBeGreaterThan(0);
+    const name = await productsPage.getProductName(0);
+    await productsPage.viewProduct(0);
+    await expect(productDetailPage.name).toHaveText(name);
   });
 
-  test('should navigate to product detail page', async ({ page }) => {
-    const productsPage = new ProductsPage(page);
-    await productsPage.goto();
-    await productsPage.viewFirstProduct();
-    const detailPage = new ProductDetailPage(page);
-    const name = await detailPage.getProductName();
-    expect(name.length).toBeGreaterThan(0);
-  });
+  test('product page matches the API data', async ({ productDetailPage, shopApi }) => {
+    const { products = [] } = await shopApi.getProducts();
+    const expected = products.find((product) => product.id === 1);
+    if (!expected) throw new Error('Product 1 is missing from the API');
 
-  test('should display product details correctly', async ({ page }) => {
-    const detailPage = new ProductDetailPage(page);
-    await detailPage.goto();
-    await detailPage.assertVisible(detailPage.productName);
-    await detailPage.assertVisible(detailPage.productAvailability);
-    await detailPage.assertVisible(detailPage.productCondition);
-    await detailPage.assertVisible(detailPage.productBrand);
-    const price = await detailPage.getProductPrice();
-    expect(price).toContain('Rs.');
+    await productDetailPage.goto();
+    await expect(productDetailPage.name).toHaveText(expected.name);
+    await expect(productDetailPage.price).toHaveText(expected.price);
+    await expect(productDetailPage.brand).toContainText(expected.brand);
+    await expect(productDetailPage.availability).toBeVisible();
+    await expect(productDetailPage.condition).toBeVisible();
   });
-
 });
