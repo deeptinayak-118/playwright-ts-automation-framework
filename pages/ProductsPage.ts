@@ -1,4 +1,4 @@
-﻿import { Page, Locator } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { BasePage } from './BasePage';
 
 export class ProductsPage extends BasePage {
@@ -7,43 +7,39 @@ export class ProductsPage extends BasePage {
   readonly searchInput: Locator;
   readonly searchButton: Locator;
   readonly allProductsTitle: Locator;
+  readonly searchedProductsTitle: Locator;
   readonly productCards: Locator;
-  readonly firstViewProduct: Locator;
 
   constructor(page: Page) {
     super(page);
     this.searchInput = page.locator('#search_product');
     this.searchButton = page.locator('#submit_search');
     this.allProductsTitle = page.getByRole('heading', { name: 'All Products' });
+    this.searchedProductsTitle = page.getByRole('heading', { name: 'Searched Products' });
     this.productCards = page.locator('.features_items .col-sm-4');
-    this.firstViewProduct = page.locator('.choose a').first();
   }
 
-  async searchProduct(query: string): Promise<void> {
-    await this.safeFill(this.searchInput, query);
-    await this.safeClick(this.searchButton);
+  async searchProduct(term: string): Promise<void> {
+    await this.searchInput.fill(term);
+    await this.searchButton.click();
   }
 
-  async getProductCount(): Promise<number> {
-    return this.productCards.count();
+  async getProductName(index: number): Promise<string> {
+    return (await this.productCards.nth(index).locator('.productinfo p').innerText()).trim();
   }
 
-  async viewFirstProduct(): Promise<void> {
-    await this.safeClick(this.firstViewProduct);
+  async viewProduct(index: number): Promise<void> {
+    await this.productCards.nth(index).getByRole('link', { name: 'View Product' }).click();
   }
 
-  async addProductToCartByIndex(index: number): Promise<void> {
-    const product = this.productCards.nth(index);
-    await product.hover();
-    const addToCartBtn = product.locator('.add-to-cart').first();
-    await addToCartBtn.click();
+  /** Hovering slides an overlay over the card, so the overlay's own button must be clicked. */
+  async addToCart(index: number): Promise<void> {
+    const card = this.productCards.nth(index);
+    await card.hover();
+    await card.locator('.overlay-content .add-to-cart').click();
   }
 
-  async continueShopping(): Promise<void> {
-    await this.page.getByRole('button', { name: 'Continue Shopping' }).click();
-  }
-
-  async goToCart(): Promise<void> {
-    await this.page.getByText('View Cart').click();
+  async openCartFromDialog(): Promise<void> {
+    await this.page.getByRole('link', { name: 'View Cart' }).click();
   }
 }
